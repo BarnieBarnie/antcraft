@@ -1714,9 +1714,10 @@ public class GetGameTest implements CustomTestMethodInvoker {
 	}
 
 	/**
-	 * Where no ore is exposed, a source's cost counts the trip to its lib.dig.best_y from the bot's height (#564): stairs
-	 * down, branches and back up, so diamond (-59) costs more trip than coal (96, no stairs) from the same height, and coal
-	 * the 2.7 branches lib.dig.branches gives for one, measured at sea level (#989, #1037): 37 ticks a block of lib.dig.LENGTH.
+	 * Where no ore is exposed, a source's cost counts the trip to its lib.dig.dig_y from the bot's height (#564): stairs
+	 * down, branches and back up, so diamond (-59) costs more trip than coal from the same height, and coal the 4.2
+	 * branches lib.dig.branches gives for one: 37 ticks a block of lib.dig.LENGTH. Coal's y is lib.dig.ROCK_Y (56), not
+	 * its best_y of 96, so from the surface its trip counts the stairs down into rock (#1044); here at 56 or below none.
 	 */
 	@GameTest(maxTicks = 20)
 	public void aDeeperOreCostsMoreTrip(GameTestHelper helper) {
@@ -1727,9 +1728,9 @@ public class GetGameTest implements CustomTestMethodInvoker {
 			def trip(item):
 			    s = SOURCES["minecraft:" + item]
 			    return s.cost(1, 1)[0] - s.estimate
-			print(trip("diamond") > trip("coal"), trip("coal") == int(37 * lib.dig.LENGTH * 2.7))
+			print(trip("diamond") > trip("coal"), trip("coal") == int(37 * lib.dig.LENGTH * 4.2), SOURCES["minecraft:coal"].y)
 			""");
-		helper.succeedWhen(() -> printed(helper, bot, "True True"));
+		helper.succeedWhen(() -> printed(helper, bot, "True True 56"));
 	}
 
 	/**

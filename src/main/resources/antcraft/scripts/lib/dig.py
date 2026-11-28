@@ -28,20 +28,23 @@ ORES = {
 }
 # The height where each is most common.
 BEST_Y = {"coal": 96, "raw_iron": 16, "raw_copper": 48, "raw_gold": -16, "redstone": -59, "diamond": -59, "lapis_lazuli": 0}
+# The highest ore branches at (dig_y): some 8 blocks under sea level, so a bot on the surface digs down into rock for
+# coal rather than branch through the dirt, air and water at its feet (#1044).
+ROCK_Y = 56
 FACING = {"north": (0, 0, -1), "south": (0, 0, 1), "east": (1, 0, 0), "west": (-1, 0, 0)}
 CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
 # How many branches ore digs at its depth at least (rounds), and how long.
 ROUNDS = 4
 LENGTH = 32
-# The branches of LENGTH ore digs on average at best_y for blocks of an ore, ((blocks, branches), ...), measured in
+# The branches of LENGTH ore digs on average at dig_y for blocks of an ore, ((blocks, branches), ...), measured in
 # three real seeds (1036, 989 and 7, 640 by 640 blocks each) with scripts/ore_seed.py through branches whose walls and
 # ceiling are mined as lib.mine.veins, caves and all (#1036): a branch finds 0.85 diamond, 2.66 iron, 0.81 gold, 2.10
 # redstone, 0.56 lapis and 5.53 copper ore on average (copper in two seeds: at 48 the third is mostly ocean). Caves
 # are some 3% of the rock at -59 and 9 to 15% from -16 to 48; with no ore in them and some left out beside them, the
 # ores take 0 to 25% more branches than through scripts/ore_sim.py's solid rock (#985, #989), as ore_sim.py --air
-# with the measured share predicts. Coal is ore_sim.py's at sea level (64): ore digs no stairs up, so a bot on the
-# surface branches there, not at coal's best_y of 96 (#1037). ponytail: in a real seed a branch at 64 runs 30 to 97%
-# through air and water, so the coal it finds is a matter of how deep under the surface the bot stands, not of caves.
+# with the measured share predicts. Coal is measured at ROCK_Y (56), where ore branches for it (#1044), in seeds 1036
+# and 989 (at 56 seed 7 is mostly ocean): 6.39 coal ore a branch, none in 74%, with air and water 21 to 29% around and
+# 13 to 16% of the branch, 31 to 44% more branches than ore_sim.py's solid rock (3.2 for 1 to 16 blocks, 5.4 for 32).
 # Interpolated in between, within a tenth of the measure. 1 for emerald (not measured).
 BRANCHES = {"diamond": ((1, 5.4), (4, 8.1), (8, 12.9), (16, 22.3), (32, 40.5)),
             "raw_iron": ((1, 2.8), (4, 3.3), (8, 4.5), (16, 7.7), (32, 13.8)),
@@ -49,7 +52,7 @@ BRANCHES = {"diamond": ((1, 5.4), (4, 8.1), (8, 12.9), (16, 22.3), (32, 40.5)),
             "redstone": ((1, 3.0), (4, 3.5), (8, 5.4), (16, 9.3), (32, 16.8)),
             "lapis_lazuli": ((1, 9.1), (4, 10.8), (8, 17.9), (16, 31.7), (32, 60.2)),
             "raw_copper": ((1, 2.7), (4, 2.9), (8, 3.4), (16, 5.5), (32, 9.0)),
-            "coal": ((1, 2.7), (4, 2.7), (8, 2.7), (16, 2.7), (32, 4.8))}
+            "coal": ((1, 4.2), (4, 4.3), (8, 4.4), (16, 4.6), (32, 7.7))}
 
 
 def short(item):
@@ -62,8 +65,14 @@ def best_y(item):
     return BEST_Y.get(short(item))
 
 
+def dig_y(item):
+    """The height ore digs down to for item: best_y(item), but no higher than ROCK_Y; None where best_y is None."""
+    y = best_y(item)
+    return None if y is None else min(y, ROCK_Y)
+
+
 def branches(item, blocks):
-    """The branches of LENGTH ore digs on average at best_y(item) to find blocks of its ore (BRANCHES), with no limit,
+    """The branches of LENGTH ore digs on average at dig_y(item) to find blocks of its ore (BRANCHES), with no limit,
     so a trip that gives no_ore counts too: the next one digs on for the rest (#985). Between two block counts of its
     table it goes along the line between them, past the last along the last stretch (#989); 1 for an ore not listed."""
     table = BRANCHES.get(short(item), ((1, 1), (2, 1)))
@@ -129,7 +138,7 @@ def stone(n, radius=32):
 
 def ore(item, n, radius=32, y=None, facing="north", length=LENGTH):
     """Makes the bot carry n more of item, a raw item such as "raw_iron" or "coal": mines the exposed veins of its ore
-    within radius, nearest first, but for those its pickaxe does not drop (lib.tools.drops); where they give too few, digs stairs down to y (best_y(item) where None) towards
+    within radius, nearest first, but for those its pickaxe does not drop (lib.tools.drops); where they give too few, digs stairs down to y (dig_y(item) where None) towards
     facing, branches of length on from there and climbs back up it, or walks back to where it started where it dug no
     staircase. Gives result(): ok, no_recipe for an item that is no ore, no_ore with missing where rounds(item, n)
     branches found too little, where its staircase can spiral no deeper (spiral_to) or its branches reach the edge of lib.find.WHERE whichever way they turn (turn), or there
@@ -158,7 +167,7 @@ def ore(item, n, radius=32, y=None, facing="north", length=LENGTH):
                 return result("no_space", b)
     if count(key) >= target:
         return result()
-    y = best_y(key) if y is None else y
+    y = dig_y(key) if y is None else y
     if y is None:
         return no_ore(key, target, left)
     start = pos()

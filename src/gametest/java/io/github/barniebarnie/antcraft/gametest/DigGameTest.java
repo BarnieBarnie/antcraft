@@ -602,11 +602,37 @@ public class DigGameTest implements CustomTestMethodInvoker {
 	}
 
 	/**
+	 * ore digs no higher than lib.dig.ROCK_Y (56) for coal, though coal's best_y is 96 (#1044): a bot on the surface near
+	 * sea level digs stairs down into rock and branches there, not through the dirt, air and water at its feet. Deeper
+	 * ores still dig to their best_y; emerald has none. spiral_to is stubbed to see the height it is asked for. Red:
+	 * printed [96].
+	 */
+	@GameTest(maxTicks = 20)
+	public void oreBranchesForCoalInRock(GameTestHelper helper) {
+		AntBot bot = miner(helper, 1, 1, 1);
+		expect(helper, bot, """
+			import lib.dig
+			from lib.result import result
+			ys = []
+			def spiral(y, facing="north"):
+			    ys.append(y)
+			    r = result("stub", None)
+			    r["facing"] = facing
+			    r["legs"] = [(pos(), facing)]
+			    return r
+			lib.dig.spiral_to = spiral
+			r = lib.dig.ore("coal", 1, 1)
+			print(ys, r["reason"], lib.dig.dig_y("coal"), lib.dig.dig_y("diamond"), lib.dig.dig_y("emerald"))
+			""", List.of("[56] stub 56 -59 None"));
+	}
+
+	/**
 	 * ore digs more branches for a rarer ore and for more of it before it gives no_ore (#985): more than twice the
 	 * branches it digs on average for them (lib.dig.branches, scripts/ore_sim.py), at least 4. With 4 for any (before),
 	 * it fell short of one diamond some 4 times in 10 and of six some 7 in 10. Six diamonds are 22 branches (10.5 on
-	 * average in real seeds, #1036; 19 with ore_sim.py's 9.45 through solid rock, 20 on the line of #985), coal 6 (2.7
-	 * on average at sea level, #1037; 5 with #989's 2.1 at y 96, 4 before it was measured).
+	 * average in real seeds, #1036; 19 with ore_sim.py's 9.45 through solid rock, 20 on the line of #985), coal 9 (4.2
+	 * on average in real seeds at lib.dig.ROCK_Y, #1044; 6 with ore_sim.py's 2.7 at sea level, #1037; 5 with #989's 2.1
+	 * at y 96, 4 before it was measured).
 	 */
 	@GameTest(maxTicks = 20)
 	public void oreDigsMoreBranchesForARarerOreAndMoreOfIt(GameTestHelper helper) {
@@ -614,7 +640,7 @@ public class DigGameTest implements CustomTestMethodInvoker {
 		expect(helper, bot, """
 			import lib.dig
 			print(lib.dig.rounds("diamond", 1), lib.dig.rounds("diamond", 6), lib.dig.rounds("coal", 1))
-			""", List.of("11 22 6"));
+			""", List.of("11 22 9"));
 	}
 
 	/**
@@ -622,8 +648,8 @@ public class DigGameTest implements CustomTestMethodInvoker {
 	 * cost up to a quarter too much in between: gold finds 4 blocks in 9.3 branches as it finds 1 in 8.8 (one vein of 9
 	 * holds them), 6 blocks are halfway to 8's 13.9, and past 32 it goes on as from 16 to 32. Measured in three real
 	 * seeds (scripts/ore_seed.py, #1036; 7.5, 7.7, 12.2 through ore_sim.py's solid rock). Copper is 2.7 for one (2.5),
-	 * coal 2.7 from ore_sim.py at sea level, where ore branches, as it digs no stairs up to coal's best_y of 96 (#1037;
-	 * 2.1 there); emerald, not measured, stays 1.
+	 * coal 4.2 in real seeds at lib.dig.ROCK_Y (56), where ore branches for it (#1044; 2.7 from ore_sim.py at sea level,
+	 * #1037); emerald, not measured, stays 1.
 	 */
 	@GameTest(maxTicks = 20)
 	public void branchesFollowTheMeasuredTable(GameTestHelper helper) {
@@ -633,7 +659,7 @@ public class DigGameTest implements CustomTestMethodInvoker {
 			b = lib.dig.branches
 			print(b("raw_gold", 1), b("raw_gold", 4), round(b("raw_gold", 6), 2), round(b("raw_gold", 48), 2))
 			print(b("coal", 1), b("raw_copper", 1), b("emerald", 5))
-			""", List.of("8.8 9.3 11.6 65.4", "2.7 2.7 1.0"));
+			""", List.of("8.8 9.3 11.6 65.4", "4.2 2.7 1.0"));
 	}
 
 	/**

@@ -13,7 +13,7 @@ For each ore it prints the mean blocks a branch of 32 finds, how often it finds 
 branches for 1, 4, 8, 16 and 32 blocks), and for more counts the mean branches, what BRANCHES interpolates, and how
 often ore's limit (lib.dig.rounds), so the second trip of lib.get, and the old limit of 4 fall short. A count past
 --branches counts as --branches. lib.dig.BRANCHES was from --runs 1000 --branches 96; since #1036 it is from three real
-seeds (scripts/ore_seed.py) but for coal, which is from this at 64. With --air the share ore_seed.py measures around
+seeds (scripts/ore_seed.py), coal since #1044 at 56 (lib.dig.ROCK_Y). With --air the share ore_seed.py measures around
 best_y (3.4% at -59, some 14% from -16 to 48) this comes within about a tenth of the seeds.
 """
 import argparse
@@ -40,8 +40,8 @@ ORES = {
     "raw_gold": (-16, [(9, 4, trapezoid(-64, 32), 0.5), (9, 0.5, uniform(-64, -48), 0.5)]),  # not the badlands' extra
     "redstone": (-59, [(8, 4, uniform(-64, 15), 0), (8, 8, trapezoid(-96, -32), 0)]),
     "lapis_lazuli": (0, [(7, 2, trapezoid(-32, 32), 0), (7, 4, uniform(-64, 64), 1)]),
-    # Coal at sea level, not its best_y of 96: lib.dig.ore digs no stairs up, so a bot branches there (#1037).
-    "coal": (64, [(17, 30, uniform(136, 320), 0), (17, 20, trapezoid(0, 192), 0.5)]),  # ore_coal_upper and _lower
+    # Coal at lib.dig.ROCK_Y (56), not its best_y of 96: lib.dig.ore branches no higher, in rock (#1037, #1044).
+    "coal": (56, [(17, 30, uniform(136, 320), 0), (17, 20, trapezoid(0, 192), 0.5)]),  # ore_coal_upper and _lower
     "raw_copper": (48, [(10, 16, trapezoid(-16, 112), 0)]),  # not ore_copper_large, dripstone caves only
 }
 LENGTH = 32

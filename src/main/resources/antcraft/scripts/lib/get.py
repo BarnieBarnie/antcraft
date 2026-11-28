@@ -30,11 +30,11 @@ MATERIAL = {"pickaxe": "stone", "axe": "wood", "shovel": "dirt"}
 # Ticks to get one of a raw item, where its Source gives no estimate.
 ESTIMATE = 100
 # Ticks more to get an ore's raw items where none of the ore is exposed within radius, so lib.dig.ore digs stairs down to
-# lib.dig.best_y, branches and climbs back: once for the trip, however many it gets (deep). Measured (#555, DigGameTest
+# lib.dig.dig_y, branches and climbs back: once for the trip, however many it gets (deep). Measured (#555, DigGameTest
 # aTripDownABranchAndBackUp, stone pickaxe through stone): some 48 ticks a step down, 37 a block of branch and 10 a step
 # back up. With the branches of lib.dig.LENGTH (32) lib.dig.branches gives for one, from sea level (64) that is about
-# 3200 for coal (BEST_Y 96: no stairs, 2.7 branches at sea level), 6100 for iron (16) and 13,500 for diamond (-59)
-# (#564, #985, #989, #1036, #1037). A few coal cost less as charcoal from logs (wood_for_coal), so a bot with no coal ore
+# 5400 for coal (8 steps down to ROCK_Y 56, 4.2 branches), 6100 for iron (16) and 13,500 for diamond (-59)
+# (#564, #985, #989, #1036, #1037, #1044). A few coal cost less as charcoal from logs (wood_for_coal), so a bot with no coal ore
 # in sight burns wood for them.
 STEP_DOWN = 48
 BRANCH = 37
@@ -49,7 +49,7 @@ class Source:
     """How get gathers a raw item: do(n, radius) gets n more of it within radius and gives result(), with a tool of
     kind tool held (None: no tool) of at least tier ("hand": the bare hand drops it too, so a tool is made only where it
     pays; None: any tier); estimate is the ticks one takes, for options; ore the block or tag it digs, for cost, and y
-    the height it digs down to for it (lib.dig.best_y; None: DEEP); near the block or tag do gets it from, where none
+    the height it digs down to for it (lib.dig.dig_y; None: DEEP); near the block or tag do gets it from, where none
     within radius means there is nothing to get (None: not known), and keep(p) whether do would take the one at p (None:
     any, as the leaves sources take no persistent leaves, #649); drops(level) the mean items a block drops with a tool of
     that Fortune level (None: one each), so estimate is the ticks of one block then (#754); branches(blocks) how many
@@ -184,7 +184,7 @@ TRIP_Y = {"emerald": 236}
 def ore(item, block, estimate):
     """The Source of a raw item lib.dig.ore digs, with a pickaxe that drops block."""
     return Source(lambda n, radius: lib.dig.ore(item, n, radius), "pickaxe", lib.tools.tier_for(block), estimate,
-                  lib.dig.ORES[item], y=TRIP_Y.get(item, lib.dig.best_y(item)), drops=ORE_DROPS.get(item, ore_drops),
+                  lib.dig.ORES[item], y=TRIP_Y.get(item, lib.dig.dig_y(item)), drops=ORE_DROPS.get(item, ore_drops),
                   branches=lambda blocks: lib.dig.branches(item, blocks))
 
 
