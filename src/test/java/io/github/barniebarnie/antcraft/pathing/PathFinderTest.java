@@ -998,6 +998,16 @@ class PathFinderTest {
 		assertEquals(List.of(new BlockPos(1, 1, 0), new BlockPos(2, 1, 0)), positions(path));
 	}
 
+	/** A floor flooded a block deep and a goal up in the air (#1046): the partial path wades below it, not onto a stone. */
+	@Test
+	void partialPathOnAFloodedFloorEndsWading() {
+		GridWorld world = GridWorld.flat(10).fill(-10, 1, -10, 10, 1, 10, 'W').set(5, 1, 5, '#');
+		Path path = PathFinder.find(world, new BlockPos(0, 1, 0), new Goal.Block(new BlockPos(8, 4, 0)), WALK_ONLY);
+
+		assertFalse(path.complete(), "reached the goal in the air: " + path.steps());
+		assertEquals(new BlockPos(8, 1, 0), path.end());
+	}
+
 	/**
 	 * A floor flooded a block deep, a goal three blocks over the water and a stone block beside it (#1041): the bot
 	 * pillars from the stone, never from the water, where a stroke never lifts its feet out to place a block under them.

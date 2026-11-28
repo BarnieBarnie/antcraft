@@ -214,7 +214,7 @@ public final class PathFinder {
 	/**
 	 * Plans a path from {@code start} to {@code goal}. A path never ends hanging on a ladder, where a bot does not
 	 * stand to work, nor in water deeper than a block: a bot swims only to get somewhere it stands, dry or wading in
-	 * water a block deep (#1040), and a partial path stops on the nearest shore rather than out in the water.
+	 * water a block deep (#1040), and a partial path stops where it stands, wading counted (#1046), rather than out in the water.
 	 * Only a goal that {@link Goal#mayEndAfloat may end afloat} is reached swimming at the surface too, and
 	 * a path to one breaks a block only where there is no way without: the bot swims out rather than dig down
 	 * into the bank, but digs in to water with none at the surface to swim in, such as a pond under a lid.
@@ -374,13 +374,14 @@ public final class PathFinder {
 				}
 				this.expanded++;
 
-				// A partial path ends where the bot stands, not hanging on vines it slides off (#726).
+				// A partial path ends where the bot stands, wading counted (#1046), not hanging on vines it slides off (#726).
 				double h = this.goal.heuristic(node.pos);
+				boolean swimming = inWater && !wading;
 				if (!this.planner.hanging(node.pos)
-						&& (this.closestInWater && !inWater || inWater == this.closestInWater && h < this.closestHeuristic)) {
+						&& (this.closestInWater && !swimming || swimming == this.closestInWater && h < this.closestHeuristic)) {
 					this.closest = node;
 					this.closestHeuristic = h;
-					this.closestInWater = inWater;
+					this.closestInWater = swimming;
 				}
 
 				for (Candidate move : this.planner.moves(node)) {
