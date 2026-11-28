@@ -911,6 +911,41 @@ public class ScriptGameTest implements CustomTestMethodInvoker {
 		});
 	}
 
+	/**
+	 * A bot unloaded with scaffold standing gets it back from placed_scaffold() once it loads again (#550), but only the
+	 * blocks that are still what it placed: one replaced while it was unloaded is no longer its own, so take_back leaves
+	 * it (#1045).
+	 */
+	@GameTest(maxTicks = 50)
+	public void aResumedRunGetsBackOnlyTheScaffoldThatIsStillWhatItPlaced(GameTestHelper helper) {
+		AntBot bot = helper.spawn(ModEntities.ANT_BOT, 1, 1, 1);
+		runLibraryScript(helper, bot, "save_scaffold_", "wait(20)\nprint('scaffold', placed_scaffold(False))\n");
+		BlockPos kept = helper.absolutePos(new BlockPos(3, 1, 3));
+		BlockPos replaced = helper.absolutePos(new BlockPos(4, 1, 3));
+		AntBot[] loaded = new AntBot[1];
+		helper.runAfterDelay(5, () -> {
+			helper.setBlock(new BlockPos(3, 1, 3), Blocks.DIRT);
+			helper.setBlock(new BlockPos(4, 1, 3), Blocks.DIRT);
+			bot.addPathScaffold(kept);
+			bot.addPathScaffold(replaced);
+			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+			bot.saveWithoutId(output);
+			bot.discard();
+			helper.setBlock(new BlockPos(4, 1, 3), Blocks.COBBLESTONE);
+			AntBot copy = Objects.requireNonNull(ModEntities.ANT_BOT.create(helper.getLevel(), EntitySpawnReason.LOAD));
+			copy.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
+			helper.getLevel().addFreshEntity(copy);
+			loaded[0] = copy;
+		});
+		BotScripts.failOnError(helper, () -> loaded[0]);
+		helper.succeedWhen(() -> {
+			helper.assertTrue(loaded[0] != null, "not saved yet");
+			List<String> printed = prints(loaded[0]).stream().map(BotLog.Entry::text).toList();
+			String expected = "scaffold [Pos(" + kept.getX() + ", " + kept.getY() + ", " + kept.getZ() + ")]";
+			helper.assertValueEqual(printed, List.of(expected), "printed");
+		});
+	}
+
 	private static CompoundTag saved(GameTestHelper helper, AntBot bot) {
 		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
 		bot.saveWithoutId(output);

@@ -170,6 +170,11 @@ public final class ScriptRun {
 			kept = List.copyOf(kept);
 		}
 
+		/** This save with {@code placed} as where the run's walks placed scaffold. */
+		public Saved withPlaced(List<Pos> placed) {
+			return new Saved(name, args, vm, progress, progressData, problem, lastResult, placed, kept);
+		}
+
 		/** Stores it with the bot. */
 		public void store(ValueOutput output) {
 			CompoundTag tag = new CompoundTag();
@@ -347,7 +352,7 @@ public final class ScriptRun {
 			run = new ScriptRun(saved.name(), code, saved.args(), host, log, memory, library);
 		}
 		run.lastResult = saved.lastResult();
-		// ponytail: a block changed while the bot was unloaded and the server ran on counts as unchanged.
+		// The bot gives only those that still hold the block placed (AntBot, #1045).
 		for (Pos at : saved.placed()) {
 			run.notePlaced(at.dimension() == null ? at.in(host.pos().dimension()) : at);
 		}

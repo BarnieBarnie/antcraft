@@ -137,6 +137,11 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 	/** {@link #idling} as saved with {@link #savedScript}. */
 	private boolean savedIdling;
 	/**
+	 * Where {@link #savedScript}'s walks placed scaffold, with the block each held when it was saved: it resumes with only
+	 * those that still hold it, so a block someone put there while the bot was unloaded is left alone (#1045).
+	 */
+	private List<ScaffoldLeft> savedPlaced = List.of();
+	/**
 	 * Whether {@link #script} is the {@code idle.py} that {@link #idleIfDone} started: then the bot holds its chunks loaded
 	 * only while it walks (docs/features/scripts.md, Chunk loading).
 	 */
@@ -190,7 +195,9 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 	 */
 	private List<ScaffoldLeft> scaffoldLeft = List.of();
 
-	/** A block of {@link #scaffoldLeft}: where, and the block there when the bot died. */
+	/**
+	 * A block of {@link #scaffoldLeft} or {@link #savedPlaced}: where, and the block there when the bot died or was saved.
+	 */
 	private record ScaffoldLeft(GlobalPos pos, BlockState block) {
 		static final Codec<ScaffoldLeft> CODEC = RecordCodecBuilder.create(instance -> instance.group(
 			GlobalPos.CODEC.fieldOf("Pos").forGetter(ScaffoldLeft::pos),
@@ -200,6 +207,17 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 		static @Nullable BlockState at(MinecraftServer server, GlobalPos pos) {
 			ServerLevel level = server.getLevel(pos.dimension());
 			return level == null ? null : level.getBlockState(pos.pos());
+		}
+
+		/** {@code positions} with the block at each now, leaving out those whose dimension is gone. */
+		static List<ScaffoldLeft> of(MinecraftServer server, List<Pos> positions) {
+			return globalPositions(positions.stream().filter(pos -> pos.dimension() != null).toList()).stream()
+				.map(pos -> new ScaffoldLeft(pos, at(server, pos))).filter(left -> left.block() != null).toList();
+		}
+
+		/** The positions of {@code left} that still hold their block: another block put there since is not the bot's. */
+		static List<Pos> standing(MinecraftServer server, List<ScaffoldLeft> left) {
+			return positions(left.stream().filter(at -> at.block().equals(at(server, at.pos()))).map(ScaffoldLeft::pos).toList());
 		}
 	}
 	/** Whether the bot came through a nether portal and has yet to remember where it came out, on its first tick. Not saved. */
@@ -829,8 +847,10 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 
 	/** Resumes the script the bot was saved running, compiled to {@code code}. */
 	private void resumeSavedScript(Code code, @Nullable String source) {
-		ScriptRun.Saved saved = Objects.requireNonNull(this.savedScript);
+		// Only what is still the block it placed: another block put there while it was unloaded is not its own (#1045).
+		ScriptRun.Saved saved = Objects.requireNonNull(this.savedScript).withPlaced(ScaffoldLeft.standing(this.level().getServer(), this.savedPlaced));
 		this.savedScript = null;
+		this.savedPlaced = List.of();
 		this.script = ScriptRun.resume(saved, code, new ScriptHost(), this.log, this.memory, ServerScripts.library());
 		this.memory = this.script.memory();
 		this.scriptCode = code;
@@ -1072,8 +1092,7 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 		ScriptRun last = this.idling ? null : this.script;
 		boolean library = this.scriptSource != null;
 		Code code = this.scriptCode;
-		this.scaffoldLeft = last == null ? List.of() : globalPositions(last.peekPlaced()).stream()
-			.map(pos -> new ScaffoldLeft(pos, ScaffoldLeft.at(level.getServer(), pos))).filter(left -> left.block() != null).toList();
+		this.scaffoldLeft = last == null ? List.of() : ScaffoldLeft.of(level.getServer(), last.peekPlaced());
 		this.stopScriptKeepingJobs();
 		respawnTime.ifPresent(time -> {
 			TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, level.registryAccess());
@@ -1157,9 +1176,7 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 		});
 		if (bot.isRunningScript()) {
 			// Only what is still the block it placed: another block put there while it waited is not its own (#1038).
-			List<GlobalPos> standing = bot.scaffoldLeft.stream()
-				.filter(left -> left.block().equals(ScaffoldLeft.at(level.getServer(), left.pos()))).map(ScaffoldLeft::pos).toList();
-			positions(standing).forEach(bot.script::notePlaced);
+			ScaffoldLeft.standing(level.getServer(), bot.scaffoldLeft).forEach(bot.script::notePlaced);
 		}
 		bot.scaffoldLeft = List.of();
 		return true;
@@ -1296,6 +1313,10 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 		if (running != null) {
 			running.store(output);
 			output.putBoolean("ScriptIdling", this.isRunningScript() ? this.idling : this.savedIdling);
+			List<ScaffoldLeft> placed = this.isRunningScript() ? ScaffoldLeft.of(this.level().getServer(), running.placed()) : this.savedPlaced;
+			if (!placed.isEmpty()) {
+				output.store("ScriptPlacedBlocks", ScaffoldLeft.CODEC.listOf(), placed);
+			}
 		}
 		if (!this.scaffoldLeft.isEmpty()) {
 			output.store("ScaffoldLeftBlocks", ScaffoldLeft.CODEC.listOf(), this.scaffoldLeft);
@@ -1329,7 +1350,8 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 	/**
 	 * Fields older versions saved and this one ignores: a role ({@code Role}, {@code RoleSetByPlayer}, {@code ScaffoldRole}),
 	 * the walk target ({@code WalkTarget}), the goal-driven colony's scaffold to take down ({@code Scaffold}) and the
-	 * dead run's scaffold without its blocks ({@code ScaffoldLeft}, #1038).
+	 * dead run's scaffold without its blocks ({@code ScaffoldLeft}, #1038). A saved script's scaffold, its {@code placed}
+	 * without {@code ScriptPlacedBlocks} (from before #1045), is not given back either.
 	 */
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
@@ -1349,6 +1371,7 @@ public class AntBot extends PathfinderMob implements InventoryCarrier {
 		this.savedScript = ScriptRun.Saved.read(input).orElse(null);
 		this.memory = Memory.load(input, this.savedScript == null ? null : this.savedScript.vm());
 		this.savedIdling = input.getBooleanOr("ScriptIdling", false);
+		this.savedPlaced = input.read("ScriptPlacedBlocks", ScaffoldLeft.CODEC.listOf()).orElse(List.of());
 		this.portals = positions(input.read("Portals", GlobalPos.CODEC.listOf()).orElse(List.of()));
 		this.scaffoldLeft = input.read("ScaffoldLeftBlocks", ScaffoldLeft.CODEC.listOf()).orElse(List.of());
 		this.opened.clear();
