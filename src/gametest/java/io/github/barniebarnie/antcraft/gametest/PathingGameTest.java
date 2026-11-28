@@ -1163,6 +1163,28 @@ public class PathingGameTest implements CustomTestMethodInvoker {
 	}
 
 	/**
+	 * A floor flooded a block deep by flowing water, from a row of sources along one wall, up to a ledge three blocks
+	 * high, and a stone block in the far corner (#1041): the bot pillars up from the stone and bridges over to the ledge.
+	 * Afloat in the water, a stroke never lifts its feet out to place a block under them, so a pillar from there would
+	 * never finish.
+	 */
+	// Measured: passes at tick 201 alone and in a run of the class (red: still walking, bobbing in the water at 3, 1, 3 on tick 302).
+	@GameTest(maxTicks = 400)
+	public void pillarsFromNoFlowingWater(GameTestHelper helper) {
+		room(helper, 0);
+		fill(helper, 1, 1, 1, 1, 1, 6, Blocks.WATER);
+		fill(helper, 5, 1, 1, 6, 3, 6, Blocks.BEDROCK);
+		helper.setBlock(2, 1, 6, Blocks.STONE);
+		AntBot bot = helper.spawn(ModEntities.ANT_BOT, 2, 1, 3);
+		BotScripts.failOnError(helper, bot);
+		bot.getInventory().addItem(new ItemStack(Items.COBBLESTONE, 16));
+		// Once the water has spread over the floor.
+		helper.runAfterDelay(30, () -> GameTests.walkTo(bot, helper.absolutePos(new BlockPos(6, 4, 3))));
+
+		succeedWhenAt(helper, bot, new BlockPos(6, 4, 3));
+	}
+
+	/**
 	 * Times a bot swimming across a moat 4 wide, 2 deep and as wide as the room, so there is no way round, and
 	 * checks that {@link PathFinder#SWIM_COST} matches the ticks it takes per block. Only the middle of the moat
 	 * counts, after the splash of jumping in has worn off and before the bot climbs out.

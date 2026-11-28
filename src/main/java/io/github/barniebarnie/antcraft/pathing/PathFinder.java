@@ -684,8 +684,13 @@ public final class PathFinder {
 			return this.open(pos) || this.isClimbable(pos);
 		}
 
+		/**
+		 * Jumps and places a block under its feet. Never from water, even a block deep: afloat, a bot only strokes up, which
+		 * in flowing water never lifts its feet out to place the block, and out of a source only just; it wades out first (#1041).
+		 */
 		private Candidate pillar(BlockPos feet) {
-			if (this.isClimbable(feet) || !this.options.canPlace() || !this.world.mayPlace(feet) || this.world.jumpTop(feet.below()) < 2) {
+			if (this.isClimbable(feet) || this.world.isWater(feet) || !this.options.canPlace() || !this.world.mayPlace(feet)
+					|| this.world.jumpTop(feet.below()) < 2) {
 				return null;
 			}
 			BlockPos to = feet.above();

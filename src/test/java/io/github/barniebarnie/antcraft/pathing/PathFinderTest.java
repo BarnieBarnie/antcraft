@@ -998,6 +998,21 @@ class PathFinderTest {
 		assertEquals(List.of(new BlockPos(1, 1, 0), new BlockPos(2, 1, 0)), positions(path));
 	}
 
+	/**
+	 * A floor flooded a block deep, a goal three blocks over the water and a stone block beside it (#1041): the bot
+	 * pillars from the stone, never from the water, where a stroke never lifts its feet out to place a block under them.
+	 */
+	@Test
+	void pillarsFromNoWater() {
+		GridWorld world = GridWorld.flat(10).fill(-10, 1, -10, 10, 1, 10, 'W').set(1, 1, 0, '#');
+		Path path = find(world, new BlockPos(0, 4, 0), FULL);
+
+		assertTrue(path.complete(), "found no way: " + path.steps());
+		for (Step step : path.steps()) {
+			assertFalse(step.type() == MoveType.PILLAR && world.isWater(step.to().below()), "pillars from the water: " + path.steps());
+		}
+	}
+
 	@Test
 	void partialPathTowardAGoalInTheWaterStopsOnTheShore() {
 		GridWorld world = pond(2);
