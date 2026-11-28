@@ -967,13 +967,20 @@ public class WorkGameTest implements CustomTestMethodInvoker {
 
 	/**
 	 * Water held back by a block mined flows into its space and on over a torch beside it, which drops some ten ticks
-	 * after the mine: pick_up right after the mine takes it (#978).
+	 * after the mine: pick_up right after the mine takes it (#978). All in a channel along x at z 4, walled two blocks
+	 * high: on an open floor the torch, popped out of reach in its pickup delay now and then, landed in the spreading
+	 * water and was carried off to a wall past the radius faster than a bot swims (#1032). Down the channel the current
+	 * carries it to the bot.
 	 */
-	// Measured: passes at tick 55 (red: printed [False 0 0] on tick 18).
+	// Measured: passes at tick 55 (red: printed [False 0 0] on tick 18); in the channel at tick 45, 155 of 155 copies.
 	@GameTest(maxTicks = 110)
 	public void pickUpRightAfterAMineTakesTheTorchTheWaterWashedOff(GameTestHelper helper) {
-		helper.setBlock(5, 1, 3, Blocks.STONE);
-		helper.setBlock(5, 1, 5, Blocks.STONE);
+		for (int x = 0; x <= 6; x++) {
+			for (int y = 1; y <= 2; y++) {
+				helper.setBlock(x, y, 3, Blocks.STONE);
+				helper.setBlock(x, y, 5, Blocks.STONE);
+			}
+		}
 		helper.setBlock(6, 1, 4, Blocks.STONE);
 		helper.setBlock(5, 1, 4, Blocks.WATER);
 		helper.setBlock(4, 1, 4, Blocks.DIRT);
