@@ -12,7 +12,9 @@ are mined as lib.mine.veins does. Counts ore blocks, not items.
 For each ore it prints the mean blocks a branch of 32 finds, how often it finds none, lib.dig.BRANCHES (the mean
 branches for 1, 4, 8, 16 and 32 blocks), and for more counts the mean branches, what BRANCHES interpolates, and how
 often ore's limit (lib.dig.rounds), so the second trip of lib.get, and the old limit of 4 fall short. A count past
---branches counts as --branches. lib.dig.BRANCHES is from --runs 1000 --branches 96.
+--branches counts as --branches. lib.dig.BRANCHES was from --runs 1000 --branches 96; since #1036 it is from three real
+seeds (scripts/ore_seed.py) but for coal, which is from this at 64. With --air the share ore_seed.py measures around
+best_y (3.4% at -59, some 14% from -16 to 48) this comes within about a tenth of the seeds.
 """
 import argparse
 import math

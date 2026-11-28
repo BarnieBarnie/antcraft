@@ -33,19 +33,22 @@ CLOCKWISE = {"north": "east", "east": "south", "south": "west", "west": "north"}
 # How many branches ore digs at its depth at least (rounds), and how long.
 ROUNDS = 4
 LENGTH = 32
-# The branches of LENGTH ore digs on average at best_y for blocks of an ore, ((blocks, branches), ...), coal at sea
-# level (64): ore digs no stairs up, so a bot on the surface branches there, not at coal's best_y of 96 (#1037):
-# scripts/ore_sim.py, a Monte Carlo of the 26.3 ore features through a branch whose walls and ceiling are mined as
-# lib.mine.veins (#985, #989): a branch finds 1.01 diamond, 3.16 iron, 1.07 gold, 2.33 redstone, 0.71 lapis, 4.00
-# copper and 11.0 coal ore on average. Interpolated in between, within a tenth of the simulation. ponytail: through
-# solid rock; with a tenth of it caves the rarer ores take some 10 to 20% more (--air 0.1), but caves also expose veins
-# ore mines first. 1 for emerald (not measured).
-BRANCHES = {"diamond": ((1, 5.0), (4, 7.2), (8, 11.7), (16, 20.4), (32, 37.9)),
-            "raw_iron": ((1, 2.6), (4, 2.9), (8, 3.9), (16, 6.5), (32, 11.4)),
-            "raw_gold": ((1, 7.5), (4, 7.7), (8, 12.2), (16, 20.2), (32, 35.9)),
-            "redstone": ((1, 3.0), (4, 3.2), (8, 5.3), (16, 8.9), (32, 16.1)),
-            "lapis_lazuli": ((1, 7.6), (4, 9.0), (8, 16.6), (16, 30.8), (32, 56.6)),
-            "raw_copper": ((1, 2.5), (4, 2.5), (8, 3.1), (16, 5.3), (32, 9.3)),
+# The branches of LENGTH ore digs on average at best_y for blocks of an ore, ((blocks, branches), ...), measured in
+# three real seeds (1036, 989 and 7, 640 by 640 blocks each) with scripts/ore_seed.py through branches whose walls and
+# ceiling are mined as lib.mine.veins, caves and all (#1036): a branch finds 0.85 diamond, 2.66 iron, 0.81 gold, 2.10
+# redstone, 0.56 lapis and 5.53 copper ore on average (copper in two seeds: at 48 the third is mostly ocean). Caves
+# are some 3% of the rock at -59 and 9 to 15% from -16 to 48; with no ore in them and some left out beside them, the
+# ores take 0 to 25% more branches than through scripts/ore_sim.py's solid rock (#985, #989), as ore_sim.py --air
+# with the measured share predicts. Coal is ore_sim.py's at sea level (64): ore digs no stairs up, so a bot on the
+# surface branches there, not at coal's best_y of 96 (#1037). ponytail: in a real seed a branch at 64 runs 30 to 97%
+# through air and water, so the coal it finds is a matter of how deep under the surface the bot stands, not of caves.
+# Interpolated in between, within a tenth of the measure. 1 for emerald (not measured).
+BRANCHES = {"diamond": ((1, 5.4), (4, 8.1), (8, 12.9), (16, 22.3), (32, 40.5)),
+            "raw_iron": ((1, 2.8), (4, 3.3), (8, 4.5), (16, 7.7), (32, 13.8)),
+            "raw_gold": ((1, 8.8), (4, 9.3), (8, 13.9), (16, 24.4), (32, 44.9)),
+            "redstone": ((1, 3.0), (4, 3.5), (8, 5.4), (16, 9.3), (32, 16.8)),
+            "lapis_lazuli": ((1, 9.1), (4, 10.8), (8, 17.9), (16, 31.7), (32, 60.2)),
+            "raw_copper": ((1, 2.7), (4, 2.9), (8, 3.4), (16, 5.5), (32, 9.0)),
             "coal": ((1, 2.7), (4, 2.7), (8, 2.7), (16, 2.7), (32, 4.8))}
 
 

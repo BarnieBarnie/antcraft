@@ -34,23 +34,25 @@ The height where the ore of the raw item `item` is most common: coal 96, raw iro
 
 ## `branches(item, blocks)`
 
-How many branches of 32 `ore` digs on average at `best_y(item)` to find `blocks` blocks of the ore of `item`, with no limit, so a trip that gives `no_ore` counts too, as the next one digs on for the rest. From `BRANCHES`, the branches for 1, 4, 8, 16 and 32 blocks, measured with `scripts/ore_sim.py`, a Monte Carlo of the game's ore features through a branch whose walls and ceiling are mined as `ore` mines them (#985, #989). Coal is measured at sea level (64), not at its `best_y` of 96: `ore` digs no stairs up, so a bot on the surface branches where it stands, and at 96 a branch finds 15.3 coal ore, 2.1 branches for one (#1037):
+How many branches of 32 `ore` digs on average at `best_y(item)` to find `blocks` blocks of the ore of `item`, with no limit, so a trip that gives `no_ore` counts too, as the next one digs on for the rest. From `BRANCHES`, the branches for 1, 4, 8, 16 and 32 blocks, measured in three real seeds (1036, 989 and 7, a square of 640 by 640 blocks each) with `scripts/ore_seed.py`: it has the vanilla server generate the square and lays rows of branches through it 8 blocks apart at each ore's `best_y`, walls and ceiling mined as `ore` mines them, caves and all (#1036). Coal is from `scripts/ore_sim.py`, a Monte Carlo of the game's ore features through solid rock (#985, #989), at sea level (64), not at its `best_y` of 96: `ore` digs no stairs up, so a bot on the surface branches where it stands, and at 96 a branch finds 15.3 coal ore, 2.1 branches for one (#1037). Copper is from two seeds, as at 48 seed 7 is mostly ocean:
 
 | item | ore a branch finds | none in a branch | 1 block | 4 | 8 | 16 | 32 |
 |---|---|---|---|---|---|---|---|
-| `diamond` | 1.01 | 79% | 5.0 | 7.2 | 11.7 | 20.4 | 37.9 |
-| `raw_iron` | 3.16 | 62% | 2.6 | 2.9 | 3.9 | 6.5 | 11.4 |
-| `raw_gold` | 1.07 | 85% | 7.5 | 7.7 | 12.2 | 20.2 | 35.9 |
-| `redstone` | 2.33 | 64% | 3.0 | 3.2 | 5.3 | 8.9 | 16.1 |
-| `lapis_lazuli` | 0.71 | 85% | 7.6 | 9.0 | 16.6 | 30.8 | 56.6 |
-| `raw_copper` | 4.00 | 61% | 2.5 | 2.5 | 3.1 | 5.3 | 9.3 |
+| `diamond` | 0.85 | 81% | 5.4 | 8.1 | 12.9 | 22.3 | 40.5 |
+| `raw_iron` | 2.66 | 64% | 2.8 | 3.3 | 4.5 | 7.7 | 13.8 |
+| `raw_gold` | 0.81 | 88% | 8.8 | 9.3 | 13.9 | 24.4 | 44.9 |
+| `redstone` | 2.10 | 67% | 3.0 | 3.5 | 5.4 | 9.3 | 16.8 |
+| `lapis_lazuli` | 0.56 | 89% | 9.1 | 10.8 | 17.9 | 31.7 | 60.2 |
+| `raw_copper` | 5.53 | 63% | 2.7 | 2.9 | 3.4 | 5.5 | 9.0 |
 | `coal` | 11.00 | 63% | 2.7 | 2.7 | 2.7 | 2.7 | 4.8 |
 
-In between it goes along the line between two counts, within a tenth of the simulation, and past 32 along the line from 16 to 32. A vein holds several blocks, so a few cost about as many branches as one: gold finds 4 in 7.7 branches, where the line through 1 and 12 blocks it had before #989 gave 9.5. One for any other (emerald: not measured). Ponytail: through solid rock; with a tenth of it caves (`--air 0.1`, caves as small balls) the rarer ores take some 10 to 20% more branches, as no ore is in a cave and some ores are left out next to air, but caves also expose veins `ore` mines first. [`lib.get`](get.md) costs an ore's trip with it. Done at once.
+In between it goes along the line between two counts, within a tenth of the measure, and past 32 along the line from 16 to 32. A vein holds several blocks, so a few cost about as many branches as one: gold finds 4 in 9.3 branches and 1 in 8.8. One for any other (emerald: not measured).
+
+The caves (#1036): around each `best_y` (16 below to 18 above) air, water and lava are some 3% of the rock at -59 (diamond, redstone; the seeds 3.1 to 3.7%) and 9 to 15% at -16, 0, 16 and 48 (gold 8.9 to 13.2%, lapis 9.8 to 13.8%, iron 8.1 to 14.6%, copper 14 to 16%). No ore is in a cave and some is left out beside one, so the real seeds take more branches than `ore_sim.py`'s solid rock, which gave the table before: diamond 7 to 12% more (5.0, 7.2, 11.7, 20.4, 37.9), iron 6 to 21% (2.6, 2.9, 3.9, 6.5, 11.4), gold 14 to 25% (7.5, 7.7, 12.2, 20.2, 35.9), lapis 3 to 20% (7.6, 9.0, 16.6, 30.8, 56.6), redstone 0 to 9% (3.0, 3.2, 5.3, 8.9, 16.1), copper -3 to 16% (2.5, 2.5, 3.1, 5.3, 9.3). `ore_sim.py --air` with the measured share predicts this: at 3.4% diamond 5.0, 7.5, 12.7, 22.0, 40.9, at 14% iron 2.8, 3.2, 4.9, 8.1, 14.3 and gold 8.1, 8.6, 14.8, 25.5, 45.1, each within about a tenth of the seeds, where the seeds differ among themselves by as much (gold for one 8.1 to 9.9). Ponytail: coal stays `ore_sim.py`'s, as in a real seed a branch at 64 runs 30 to 97% through air and water (one seed is mostly ocean there): the coal it finds is a matter of how deep under the surface the bot stands, not of caves. [`lib.get`](get.md) costs an ore's trip with it. Done at once.
 
 ## `rounds(item, n)`
 
-How many branches `ore` digs at most for `n` more of `item` before it gives `no_ore`: more than twice `branches(item, blocks(item, n))`, at least 4 (`ROUNDS`). So it falls short of one diamond some 9 times in 100 and of six some 10 (39 and 70 with the 4 it dug before #985), 11 and 19 branches, and of any ore at most some 11 times in 100. 20 redstone are 5 blocks, 8 branches, and with a Fortune III pickaxe 4 blocks, 7 branches (#988, #989). Done at once.
+How many branches `ore` digs at most for `n` more of `item` before it gives `no_ore`: more than twice `branches(item, blocks(item, n))`, at least 4 (`ROUNDS`). So it falls short of one diamond some 9 times in 100 and of six some 10 (39 and 70 with the 4 it dug before #985), and of any ore at most some 11 times in 100 (`scripts/ore_sim.py`, with its table of #989); one diamond is 11 branches, six 22 (19 with that table). 20 redstone are 5 blocks, 8 branches, and with a Fortune III pickaxe 4 blocks, 8 branches too (7 with that table; #988, #989, #1036). Done at once.
 
 ## `blocks(item, n)`
 

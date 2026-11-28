@@ -1865,12 +1865,12 @@ public class GetGameTest implements CustomTestMethodInvoker {
 	/**
 	 * Eight iron pickaxes from the raw iron carried cost less than two diamond ones in optionsOfABigSmeltCost's setup
 	 * (#979, #984, #985), and the parts are right: 21,817 = 16,000 work (8 ticks a stone) + 4,800 to smelt 24 ingots +
-	 * 1,017 (logs for sticks and fuel, the furnace's cobblestone, the wooden pickaxe, stations); 31,227 = 12,000 work
-	 * (2000 stone at 6 ticks) + 15,316 for the 6 diamonds (deep(-59, 9.45) from the bot's y 7: 66 steps down and up at 58,
-	 * 3,828, and the 9.45 branches of 32 at 37 that lib.dig.ore digs on average for 6, failed trips too, 11,188; then 50
-	 * each) + 3,252 for the four iron pickaxes that dig the trip (its 802 blocks and the 6 diamonds, more than three's 250
+	 * 1,017 (logs for sticks and fuel, the furnace's cobblestone, the wooden pickaxe, stations); 31,997 = 12,000 work
+	 * (2000 stone at 6 ticks) + 16,560 for the 6 diamonds (deep(-59, 10.5) from the bot's y 7: 66 steps down and up at 58,
+	 * 3,828, and the 10.5 branches of 32 at 37 that lib.dig.ore digs on average for 6, failed trips too, 12,432; then 50
+	 * each) + 3,252 for the four iron pickaxes that dig the trip (its 870 blocks and the 6 diamonds, more than three's 250
 	 * uses each) + 185 (sticks' logs, crafting table). So 16 stone pickaxes, 26,174, rank second. With one branch and one
-	 * iron pickaxe (#979) diamond was 18,839 and ranked first; with 3.5 branches (#984) 22,454; with 9.85 (#985) 31,227.
+	 * iron pickaxe (#979) diamond was 18,839 and ranked first; with 3.5 branches (#984) 22,454; with 9.85 (#985) 31,227; with 9.45 (#989) 30,753; with real seeds' 10.5 (#1036) 31,997.
 	 */
 	// Measured: passes at tick 63 in a class run.
 	@GameTest(maxTicks = 120)
@@ -1885,17 +1885,18 @@ public class GetGameTest implements CustomTestMethodInvoker {
 			print(make_cost('minecraft:diamond_pickaxe', 2, 8) + work('pickaxe', 2000, 'diamond'))
 			""");
 		helper.succeedWhen(() -> printed(helper, bot, "[(21817, 'make', 'iron', 8), (26174, 'make', 'stone', 16)]",
-			"7 (15316, 'iron', 802) 3252", "12000 16000", "30753"));
+			"7 (16560, 'iron', 870) 3252", "12000 16000", "31997"));
 	}
 
 	/**
-	 * Diamond's trip costs the branches lib.dig.ore digs for it, not one (#984), failed trips too (#985): for six, 9.45
-	 * of 32 blocks at 37 ticks, 11,188, on top of the steps down and up from the bot's y 7 and 50 each. A branch at -59
-	 * finds 1.01 diamonds on average and none 79 times in 100, so with no limit ore digs 5.0 branches for one diamond,
-	 * 7.2 for four and 11.7 for eight (lib.dig.branches, scripts/ore_sim.py, #989; 9.85 for six on the line of #985):
+	 * Diamond's trip costs the branches lib.dig.ore digs for it, not one (#984), failed trips too (#985): for six, 10.5
+	 * of 32 blocks at 37 ticks, 12,432, on top of the steps down and up from the bot's y 7 and 50 each. A branch at -59
+	 * finds 0.85 diamonds on average in three real seeds and none 81 times in 100, so with no limit ore digs 5.4 branches
+	 * for one diamond, 8.1 for four and 12.9 for eight (lib.dig.branches, scripts/ore_seed.py, #1036; 9.45 for six
+	 * through ore_sim.py's solid rock, #989; 9.85 on the line of #985):
 	 * more than the 4 it gave up after before #985.
 	 */
-	// Measured: passes at tick 5 in a class run (red: printed 1184, one branch; 4144, 3.5 branches before #985; 11662 on the line of #985).
+	// Measured: passes at tick 5 in a class run (red: printed 1184, one branch; 4144, 3.5 branches before #985; 11662 on the line of #985; 11188 through solid rock, #989).
 	@GameTest(maxTicks = 20)
 	public void aDiamondTripCostsTheBranchesOreDigs(GameTestHelper helper) {
 		AntBot bot = helper.spawn(ModEntities.ANT_BOT, 3, 1, 4);
@@ -1904,13 +1905,13 @@ public class GetGameTest implements CustomTestMethodInvoker {
 			s = SOURCES['minecraft:diamond']
 			print(s.cost(6, 8)[0] - 6 * s.estimate - (STEP_DOWN + STEP_UP) * (pos().y + 59))
 			""");
-		helper.succeedWhen(() -> printed(helper, bot, "11188"));
+		helper.succeedWhen(() -> printed(helper, bot, "12432"));
 	}
 
 	/**
 	 * A deep source's pickaxe is costed for the blocks its trip digs as well as the items (#984): from the bot's y 7 down
-	 * to diamond's -59, 3 blocks a step (198) and 2 a block of its 9.45 branches for 6 (604, #985, #989) are 802, so with
-	 * the 6 diamonds 808 uses, more than three iron pickaxes' 250 each: tool_cost makes four.
+	 * to diamond's -59, 3 blocks a step (198) and 2 a block of its 10.5 branches for 6 (672, #985, #1036) are 870, so with
+	 * the 6 diamonds 876 uses, more than three iron pickaxes' 250 each: tool_cost makes four.
 	 */
 	// Measured: passes at tick 80 in a class run (red: tuple index out of range, as cost gave no dug).
 	@GameTest(maxTicks = 160)
@@ -1920,10 +1921,10 @@ public class GetGameTest implements CustomTestMethodInvoker {
 			from lib.get import SOURCES, make_cost, tool_cost
 			s = SOURCES['minecraft:diamond']
 			c = s.cost(6, 8)
-			print(c[2], make_cost('minecraft:diamond', 6, 8) - c[0] == tool_cost('pickaxe', 'iron', 808, 8, {}))
-			print(tool_cost('pickaxe', 'iron', 808, 8, {}) == make_cost('minecraft:iron_pickaxe', 4, 8))
+			print(c[2], make_cost('minecraft:diamond', 6, 8) - c[0] == tool_cost('pickaxe', 'iron', 876, 8, {}))
+			print(tool_cost('pickaxe', 'iron', 876, 8, {}) == make_cost('minecraft:iron_pickaxe', 4, 8))
 			""");
-		helper.succeedWhen(() -> printed(helper, bot, "802 True", "True"));
+		helper.succeedWhen(() -> printed(helper, bot, "870 True", "True"));
 	}
 
 	/**
@@ -1967,7 +1968,7 @@ public class GetGameTest implements CustomTestMethodInvoker {
 	 * lib.find.WHERE limits get to where it is true (#540): with it true only within 2 blocks of the bot, an iron axe in a
 	 * chest, the oak and iron ore just outside are not used (the iron source costs the walk to it, 20, and its mining with
 	 * stone's tier, 23, #675). choose makes a stone axe from what the bot carries instead of the chest's, the iron source
-	 * costs the trip down to 16 and its 2.6 branches more (#985, #989), ensure_tool crafts the stone axe and get finds no
+	 * costs the trip down to 16 and its 2.8 branches more (#985, #1036), ensure_tool crafts the stone axe and get finds no
 	 * logs.
 	 */
 	@GameTest(maxTicks = 240)
@@ -1992,7 +1993,7 @@ public class GetGameTest implements CustomTestMethodInvoker {
 			print(r["ok"], r["reason"])
 			""");
 		helper.succeedWhen(() -> {
-			printed(helper, bot, "('chest', 'iron') 43", "('make', 'stone') 3138", "True minecraft:stone_axe", "False no_logs");
+			printed(helper, bot, "('chest', 'iron') 43", "('make', 'stone') 3375", "True minecraft:stone_axe", "False no_logs");
 			helper.assertTrue(chest.countItem(Items.IRON_AXE) == 1, "the iron axe left the chest");
 			helper.assertBlockPresent(Blocks.OAK_LOG, TreesGameTest.TREE);
 		});
