@@ -985,6 +985,19 @@ class PathFinderTest {
 		assertFalse(world.isWater(path.end()), "ends in the water: " + path.steps());
 	}
 
+	/**
+	 * A floor flooded a block deep, with a stone block whose top is the only dry spot (#1040): a bot wades there, its
+	 * feet on the floor, so a walk to a spot two blocks off ends there in two steps rather than on the stone.
+	 */
+	@Test
+	void endsAWalkInWaterOneDeep() {
+		GridWorld world = GridWorld.flat(10).fill(-10, 1, -10, 10, 1, 10, 'W').set(5, 1, 5, '#');
+		Path path = PathFinder.find(world, new BlockPos(0, 1, 0), new Goal.Block(new BlockPos(2, 1, 0)), WALK_ONLY);
+
+		assertTrue(path.complete(), "did not end in the water: " + path.steps());
+		assertEquals(List.of(new BlockPos(1, 1, 0), new BlockPos(2, 1, 0)), positions(path));
+	}
+
 	@Test
 	void partialPathTowardAGoalInTheWaterStopsOnTheShore() {
 		GridWorld world = pond(2);

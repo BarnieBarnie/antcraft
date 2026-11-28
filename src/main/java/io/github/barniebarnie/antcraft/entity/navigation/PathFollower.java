@@ -184,7 +184,9 @@ public class PathFollower {
 			return Status.FAILED;
 		}
 		BlockPos feet = feet(this.bot);
-		if (this.goal.isReached(feet) && (this.bot.onGround() || this.goal.mayEndAfloat() && this.bot.isInWater())) {
+		// Afloat in water a block deep, a floor under it, a bot has arrived as on land: a path ends wading there (#1040).
+		if (this.goal.isReached(feet) && (this.bot.onGround() || this.bot.isInWater() && (this.goal.mayEndAfloat()
+				|| new LevelWorldView(level, this.bot.getInventory(), this.bot.getMainHandItem(), Set.of()).canStandOn(feet.below())))) {
 			if (!this.within(feet, CENTRED_DIST) && this.centring++ < CENTRING_TICKS
 					&& hazardBeside(new LevelWorldView(level, this.bot.getInventory(), this.bot.getMainHandItem(), Set.of()), feet)) {
 				// Entered the goal's block at its edge, its body over the side toward a hazard beside, such as a sweet berry

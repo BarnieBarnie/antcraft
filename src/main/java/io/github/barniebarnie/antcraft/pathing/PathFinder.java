@@ -213,8 +213,8 @@ public final class PathFinder {
 
 	/**
 	 * Plans a path from {@code start} to {@code goal}. A path never ends hanging on a ladder, where a bot does not
-	 * stand to work, nor in water: a bot swims only to get somewhere dry, and a partial path stops on the nearest shore
-	 * rather than out in the water.
+	 * stand to work, nor in water deeper than a block: a bot swims only to get somewhere it stands, dry or wading in
+	 * water a block deep (#1040), and a partial path stops on the nearest shore rather than out in the water.
 	 * Only a goal that {@link Goal#mayEndAfloat may end afloat} is reached swimming at the surface too, and
 	 * a path to one breaks a block only where there is no way without: the bot swims out rather than dig down
 	 * into the bank, but digs in to water with none at the surface to swim in, such as a pond under a lid.
@@ -362,7 +362,9 @@ public final class PathFinder {
 				boolean inWater = this.world.isWater(node.pos);
 				// Afloat in water whose cover the path broke, such as a pond under a lid it dug into, counts as at the surface.
 				boolean afloat = this.planner.swimmable(node.pos) || inWater && brokenOnTheWay(node, node.pos.above());
-				boolean dry = !inWater && !this.planner.hanging(node.pos);
+				// Water a block deep, a floor under the feet and the head out, a bot wades in and stands as on land (#1040).
+				boolean wading = inWater && afloat && this.planner.canStand(node.pos.below());
+				boolean dry = (!inWater || wading) && !this.planner.hanging(node.pos);
 				if ((dry || this.goal.mayEndAfloat() && afloat) && this.goal.isReached(node.pos, pos -> brokenOnTheWay(node, pos))) {
 					if (dry) {
 						return toPath(this.start, node, true, this.expanded);

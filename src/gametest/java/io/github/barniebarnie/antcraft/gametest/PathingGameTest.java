@@ -1141,6 +1141,28 @@ public class PathingGameTest implements CustomTestMethodInvoker {
 	}
 
 	/**
+	 * A floor flooded a block deep, and a stone block whose top is the only dry spot (#1040): a bot walks to a spot two
+	 * blocks off in the water, wading two steps, rather than swimming off to stand on the stone.
+	 */
+	// Measured: passes at tick 57 alone and in a run of the class (red: still walking toward the stone, at 5, 1, 4 on tick 162).
+	@GameTest(maxTicks = 120)
+	public void endsAWalkInWaterOneDeep(GameTestHelper helper) {
+		room(helper, 0);
+		fill(helper, 1, 1, 1, 6, 1, 6, Blocks.WATER);
+		helper.setBlock(5, 1, 5, Blocks.STONE);
+		AntBot bot = helper.spawn(ModEntities.ANT_BOT, 1, 1, 3);
+		BotScripts.failOnError(helper, bot);
+		BlockPos target = helper.absolutePos(new BlockPos(3, 1, 3));
+		GameTests.walkTo(bot, target, 0);
+
+		helper.succeedWhen(() -> {
+			helper.assertTrue(GameTests.walked(bot), "still walking, at " + TestPositions.relative(helper, bot.blockPosition()));
+			helper.assertValueEqual(BotScripts.log(bot, Output.Level.PRINT), List.of("True"), "goto");
+			helper.assertValueEqual(TestPositions.relative(helper, bot.blockPosition()), new BlockPos(3, 1, 3), "bot");
+		});
+	}
+
+	/**
 	 * Times a bot swimming across a moat 4 wide, 2 deep and as wide as the room, so there is no way round, and
 	 * checks that {@link PathFinder#SWIM_COST} matches the ticks it takes per block. Only the middle of the moat
 	 * counts, after the splash of jumping in has worn off and before the bot climbs out.
