@@ -220,6 +220,29 @@ public class StripMineGameTest implements CustomTestMethodInvoker {
 		});
 	}
 
+	/**
+	 * Coal without y mines at lib.dig.dig_y, 56, not its best_y of 96 (#1044): the stairs only go down, so from the
+	 * surface near sea level it branched at the bot's feet through dirt, air and water. strip_mine is stubbed to see the
+	 * height run passes it. Red: printed y 96.
+	 */
+	@GameTest(maxTicks = 20)
+	public void coalWithoutYMinesInRock(GameTestHelper helper) {
+		AntBot bot = miner(helper, START, new ItemStack(Items.STONE_PICKAXE));
+		String name = BotScripts.libraryScript(helper, "strip_", """
+			import jobs.strip_mine
+			from lib.result import result
+			jobs.strip_mine.strip_mine = lambda item, n, y, radius, facing: print("y", y) or result()
+			jobs.strip_mine.run("coal", 1)
+			""");
+		List<String> started = BotScripts.command(helper, "antcraft bot " + bot.getStringUUID() + " run " + name);
+		helper.assertTrue(started.equals(List.of("commands.antcraft.bot.run[" + name + ", 1]")), "run answered " + started);
+		BotScripts.failOnError(helper, bot);
+		helper.succeedWhen(() -> {
+			List<String> log = BotScripts.log(bot, Output.Level.PRINT);
+			helper.assertTrue(log.equals(List.of("y 56", "strip mined 0 coal")), "printed " + log);
+		});
+	}
+
 	private static AntBot miner(GameTestHelper helper, BlockPos start, ItemStack pickaxe) {
 		AntBot bot = helper.spawn(ModEntities.ANT_BOT, start.getX(), start.getY(), start.getZ());
 		bot.setItemSlot(EquipmentSlot.MAINHAND, pickaxe);

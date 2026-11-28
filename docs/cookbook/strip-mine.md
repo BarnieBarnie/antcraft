@@ -1,6 +1,6 @@
 # Strip-mine for an ore
 
-A job that digs for an ore until the bot carries enough of it, then climbs back up and goes home. It starts with a small miner's kit, a stone pickaxe, a crafting table and 16 torches, taken from what is around, and keeps a pickaxe that lasts by making a new stone one from the cobblestone it dug. The mod bundles it as `jobs/strip_mine.py`; start it with `/antcraft bot run jobs.strip_mine raw_iron 12`. The words are the ore, a raw item such as `coal`, `raw_iron` or `diamond`; how many, 8 by default; the height to mine at, by default where the ore is most common ([`best_y`](../reference/modules/lib/dig.md)); how far to look for chests, 32 blocks; and the way it digs, `north` by default, or `south`, `east` or `west`. Emerald has no default height, as it is only in mountains: give it one.
+A job that digs for an ore until the bot carries enough of it, then climbs back up and goes home. It starts with a small miner's kit, a stone pickaxe, a crafting table and 16 torches, taken from what is around, and keeps a pickaxe that lasts by making a new stone one from the cobblestone it dug. The mod bundles it as `jobs/strip_mine.py`; start it with `/antcraft bot run jobs.strip_mine raw_iron 12`. The words are the ore, a raw item such as `coal`, `raw_iron` or `diamond`; how many, 8 by default; the height to mine at, by default where the ore is most common but no higher than 56, so it mines coal in rock ([`dig_y`](../reference/modules/lib/dig.md#dig_yitem)); how far to look for chests, 32 blocks; and the way it digs, `north` by default, or `south`, `east` or `west`. Emerald has no default height, as it is only in mountains: give it one.
 
 After the other arguments, `storage x y z` gives the colony store: the job takes its tools and materials from the chests within 8 blocks of `x y z` first, however far and wherever they are ([`lib.stock.STORAGE`](../reference/modules/lib/stock.md#storage)). A colony member without it uses the store its colony published ([`lib.depot.publish_store`](../reference/modules/lib/depot.md)).
 
@@ -79,11 +79,11 @@ def strip_mine(item, n, y, radius, facing):
 
 
 def run(ore, n=8, y=None, radius=32, facing="north"):
-    """Strip-mines for ore until the bot carries n of it, at y (lib.dig.best_y(ore) where None), says how it went and
+    """Strip-mines for ore until the bot carries n of it, at y (lib.dig.dig_y(ore) where None), says how it went and
     gives back what it borrowed, also when it fails. Gives strip_mine's result()."""
     item = lib.dig.short(ore)
     if y is None:
-        y = lib.dig.best_y(item)
+        y = lib.dig.dig_y(item)
     try:
         r = strip_mine(item, n, y, radius, facing)
         if r["ok"]:
