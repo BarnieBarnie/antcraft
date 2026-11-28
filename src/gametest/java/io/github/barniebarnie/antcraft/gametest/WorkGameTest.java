@@ -1008,6 +1008,34 @@ public class WorkGameTest implements CustomTestMethodInvoker {
 	}
 
 	/**
+	 * A bot waiting for an item in flowing water holds its place against the current (#1032): left to it, it was washed
+	 * off the spot it walked to some 0.07 blocks a tick, out of reach of a torch the water washed off as its pickup delay
+	 * ran out. The item hangs over the bot, so pick_up waits out its landing.
+	 */
+	// Measured: passes at tick 42 (red: washed -0.39 blocks along x on tick 18).
+	@GameTest(maxTicks = 100)
+	public void pickUpWaitingInFlowingWaterHoldsAgainstTheCurrent(GameTestHelper helper) {
+		// A channel along x at z 4 between stone walls, a water source at x 6 flowing west past the bot at x 4.
+		for (int x = 0; x <= 7; x++) {
+			helper.setBlock(x, 1, 3, Blocks.STONE);
+			helper.setBlock(x, 1, 5, Blocks.STONE);
+		}
+		helper.setBlock(7, 1, 4, Blocks.STONE);
+		helper.setBlock(6, 1, 4, Blocks.WATER);
+		AntBot bot = helper.spawn(ModEntities.ANT_BOT, 4, 1, 4);
+		ItemEntity torch = helper.spawnItem(Items.TORCH, new BlockPos(4, 5, 4));
+		torch.setNoGravity(true);
+		torch.setDeltaMovement(Vec3.ZERO);
+		double x = bot.getX();
+		helper.onEachTick(() -> {
+			if (Math.abs(bot.getX() - x) > 0.3) {
+				helper.fail("washed " + (bot.getX() - x) + " blocks along x on tick " + helper.getTick());
+			}
+		});
+		expect(helper, bot, "r = pick_up('torch', radius=6)\nprint(r.ok, r.reason, count('torch'))\n", List.of("False out_of_reach 0"));
+	}
+
+	/**
 	 * Fire keeps a tick scheduled for ever, but drops nothing: pick_up finding nothing beside it ends within a few ticks
 	 * rather than waiting out the world settling (#981).
 	 */

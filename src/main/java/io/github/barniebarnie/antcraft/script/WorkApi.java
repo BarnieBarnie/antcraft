@@ -1431,6 +1431,8 @@ public final class WorkApi {
 				return true;
 			}
 			this.ticks++;
+			// Where it waits for an item, a current would wash it off the spot it walked to, out of reach (#1032).
+			this.bot.holdAgainstCurrent();
 			AABB grab = this.bot.getBoundingBox().inflate(GRAB, 0.5, GRAB);
 			List<Entity> around = this.around();
 			for (Entity entity : around) {
